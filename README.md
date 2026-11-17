@@ -75,7 +75,7 @@ locodriver-site/
 
 ```
 https://locodriver.ru/                                  → главная
-https://locodriver.ru/r/test                            → redirect-страница (она пытается открыть locodriver://share/test и через 1.5с показывает кнопку RuStore)
+https://locodriver.ru/r/test                            → пробует открыть приложение, затем PWA на app.locodriver.ru/share/test
 https://locodriver.ru/.well-known/assetlinks.json       → JSON с SHA-256
 ```
 
@@ -113,47 +113,31 @@ adb shell pm get-app-links com.z_company.loco_driver
 
 ## Структура исходящей и входящей ссылки
 
-**Отправитель** в приложении нажимает «Поделиться»:
-1. `POST /v1/share/route` на API → сервер сохраняет маршрут и возвращает короткий `id`
-2. Клиент формирует ссылку: `https://locodriver.ru/r/{id}`
-3. Открывается системный share-sheet → пользователь шлёт ссылку в Telegram
+**Отправитель** может поделиться одним или несколькими маршрутами:
+1. Для каждого маршрута приложение вызывает `POST /v1/share/route`; сервер сохраняет его и возвращает `id`.
+2. Для одного маршрута ссылка выглядит как `https://locodriver.ru/r/{id}`. Для группы первый ID находится в пути, остальные передаются через `?routes=id2,id3,...`.
+3. Получатель нажимает ссылку в Telegram. Android с верифицированным App Link открывает приложение, а PWA получает все ID в маршруте `/share/{id}?routes=...`.
+4. Если нативное приложение не перехватило ссылку, `404.html` пробует `locodriver://share/{id}?routes=...`, затем открывает PWA по `https://app.locodriver.ru/share/{id}?routes=...`.
+5. Каждый ID загружается через `GET /v1/share/route/{id}`. Клиент показывает импорт маршрутов и позволяет сохранить их.
 
-**Получатель** нажимает ссылку в Telegram:
-1. Telegram видит `https://` → ссылка кликабельна
-2. Android (с верифицированным App Link) открывает приложение напрямую → MainActivity получает Intent
-3. `ShareRouteManager.parseShareId` извлекает `id` из URL
-4. Приложение делает `GET /v1/share/route/{id}` → получает Route JSON
-5. Route переприсваивается (`reidentifyForImport`) и сохраняется в локальную БД
-6. Открывается `FormRoute` с импортированным маршрутом
-
-Если App Link не зарегистрирован (например, приложения нет) — Telegram открывает ссылку в браузере,
-браузер загружает `r/index.html`, которая пытается открыть `locodriver://share/{id}` через
-кастомную схему. Если приложение установлено, но App Link не верифицирован — кастомная схема
-сработает. Если приложения нет — через 1.5 секунды пользователь увидит кнопку «Скачать в RuStore».
+Редирект обязан передавать `routes` и в кастомную схему, и в адрес веб-версии. Если параметр потеряется, получатель увидит только первый маршрут.
 
 ## iOS
 
-На iOS в текущей конфигурации **не используются Universal Links** (нет Apple Developer Program).
-iOS-устройства открывают `locodriver.ru/r/{id}` в Safari → JavaScript на странице пытается
-открыть `locodriver://share/{id}` через кастомную URL-схему, зарегистрированную в `Info.plist`.
-iOS покажет диалог «Открыть в LocoDriver?» — пользователь подтверждает, приложение открывается.
+В текущей конфигурации **не используются Universal Links**. Ссылка `locodriver://` может открыть нативное iOS-приложение, если оно установлено и зарегистрировало схему. Если доступна только PWA, внешняя ссылка откроется в браузере или встроенном браузере мессенджера: домашний ярлык PWA не может перехватывать внешние HTTPS-ссылки. Чтобы ссылка запускала iOS-клиент напрямую, потребуется нативное приложение с Universal Links.
 
-Когда оплатите Apple Developer Program ($99/год) и захотите включить полноценные Universal Links,
-сделайте следующее:
+Когда будете готовы включить Universal Links, нужен файл `.well-known/apple-app-site-association` (без расширения!) с содержимым:
 
-1. Создайте файл `.well-known/apple-app-site-association` (без расширения!) с содержимым:
-   ```json
-   {
-     "applinks": {
-       "apps": [],
-       "details": [{
-         "appID": "TEAM_ID.com.z_company.loco_driver",
-         "paths": ["/r/*"]
-       }]
-     }
-   }
-   ```
-   Подставьте свой Team ID вместо `TEAM_ID`.
-2. В Xcode-проекте: TARGETS → iosApp → Signing & Capabilities → **+ Capability** → **Associated Domains**
-   → добавьте `applinks:locodriver.ru`.
-3. Передеплойте сайт и пересоберите приложение.
+```json
+{
+  "applinks": {
+    "apps": [],
+    "details": [{
+      "appID": "TEAM_ID.com.z_company.loco_driver",
+      "paths": ["/r/*"]
+    }]
+  }
+}
+```
+
+Подставьте Team ID вместо `TEAM_ID`, затем добавьте в Xcode в TARGETS → iosApp → Signing & Capabilities → **Associated Domains** домен `applinks:locodriver.ru`. Передеплойте сайт и пересоберите нативное приложение.

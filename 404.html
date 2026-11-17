@@ -10,10 +10,60 @@
 <body><div class="page">
   <header class="header"><a class="brand" href="/"><span class="mark">М</span><span>Машинист</span></a><a class="site-link" href="/">О приложении</a></header>
   <main class="main"><section class="card"><div class="glow"></div>
-    <div class="content share" id="share"><span class="eyebrow">Публичный маршрут</span><span class="route-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15.5V6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8v8.7"/><path d="M4 12h16M7 20l2-3h6l2 3M8 8h.01M16 8h.01"/><circle cx="7" cy="15" r="1"/><circle cx="17" cy="15" r="1"/></svg></span><h1 id="heading">Открываем маршрут</h1><p id="hint">Проверяем установленное приложение. Если оно не откроется, покажем маршрут в веб-версии.</p><div class="progress" id="progress"><i></i></div><div class="actions" id="actions"><a class="btn btn-primary" id="web-link" href="https://app.locodriver.ru/">Открыть в веб-версии</a><a class="btn btn-secondary" id="native-link" href="#">Открыть приложение ещё раз</a><a class="store" href="https://www.rustore.ru/catalog/app/com.z_company.loco_driver">Скачать приложение из RuStore →</a></div></div>
+    <div class="content share" id="share"><span class="eyebrow" id="share-label">Публичная ссылка</span><span class="route-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15.5V6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8v8.7"/><path d="M4 12h16M7 20l2-3h6l2 3M8 8h.01M16 8h.01"/><circle cx="7" cy="15" r="1"/><circle cx="17" cy="15" r="1"/></svg></span><h1 id="heading">Открываем маршрут</h1><p id="hint">Проверяем установленное приложение. Если оно не откроется, покажем маршрут в веб-версии.</p><div class="progress" id="progress"><i></i></div><div class="actions" id="actions"><a class="btn btn-primary" id="web-link" href="https://app.locodriver.ru/">Открыть в веб-версии</a><a class="btn btn-secondary" id="native-link" href="#">Открыть приложение ещё раз</a><a class="store" href="https://www.rustore.ru/catalog/app/com.z_company.loco_driver">Скачать приложение из RuStore →</a></div></div>
     <div class="content not-found" id="not-found"><span class="eyebrow">Ошибка 404</span><span class="route-icon" aria-hidden="true">?</span><h1>Страница не найдена</h1><p>Такой страницы не существует или ссылка была скопирована не полностью.</p><a class="btn btn-primary" href="/">На главную</a></div>
   </section></main>
   <footer class="footer"><a href="/">На главную</a><a href="https://www.consultant.ru/cons/cgi/online.cgi?req=doc&amp;base=LAW&amp;n=499769&amp;dst=100001#uhadW7VIGL823YPg">Конфиденциальность</a><a href="mailto:locodriver.app@yandex.ru">Поддержка</a></footer>
 </div><script>
-(function(){var parts=location.pathname.replace(/\/+$/,"").split("/").filter(Boolean);var index=parts.indexOf("r");var shareId=index>=0?parts[index+1]:null;if(!shareId){document.getElementById("share").className="content share hide";document.getElementById("not-found").className="content not-found show";document.getElementById("page-title").textContent="Страница не найдена — Машинист";return}var encoded=encodeURIComponent(shareId);var nativeUrl="locodriver://share/"+encoded;var webUrl="https://app.locodriver.ru/share/"+encoded;document.getElementById("native-link").href=nativeUrl;document.getElementById("web-link").href=webUrl;var leftPage=false;document.addEventListener("visibilitychange",function(){if(document.hidden)leftPage=true});try{location.href=nativeUrl}catch(e){}setTimeout(function(){if(leftPage)return;document.getElementById("progress").style.display="none";document.getElementById("heading").textContent="Открыть маршрут";document.getElementById("hint").textContent="Маршрут можно открыть в веб-версии «Машиниста» без установки приложения.";document.getElementById("actions").className="actions show";location.replace(webUrl)},1800)})();
+(function () {
+  var parts = location.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
+  var index = parts.indexOf("r");
+  var shareId = index >= 0 ? parts[index + 1] : null;
+  if (!shareId) {
+    document.getElementById("share").className = "content share hide";
+    document.getElementById("not-found").className = "content not-found show";
+    document.getElementById("page-title").textContent = "Страница не найдена — Машинист";
+    return;
+  }
+
+  // Для общей ссылки первый ID находится в пути, остальные передаются
+  // через ?routes=id2,id3,... и должны сохраниться в обоих deep link.
+  var routeIds = new URLSearchParams(location.search)
+    .getAll("routes")
+    .flatMap(function (value) { return value.split(","); })
+    .map(function (id) { return id.trim(); })
+    .filter(Boolean);
+  var routesQuery = routeIds.length
+    ? "?routes=" + encodeURIComponent(routeIds.join(","))
+    : "";
+  var encoded = encodeURIComponent(shareId);
+  var nativeUrl = "locodriver://share/" + encoded + routesQuery;
+  var webUrl = "https://app.locodriver.ru/share/" + encoded + routesQuery;
+  var count = routeIds.length + 1;
+
+  if (count > 1) {
+    document.getElementById("share-label").textContent = "Публичные маршруты";
+    document.getElementById("heading").textContent = "Открываем маршруты";
+    document.getElementById("hint").textContent = "Проверяем установленное приложение. Если оно не откроется, покажем маршруты в веб-версии.";
+    document.getElementById("web-link").textContent = "Открыть маршруты в веб-версии";
+  }
+  document.getElementById("native-link").href = nativeUrl;
+  document.getElementById("web-link").href = webUrl;
+
+  var leftPage = false;
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) leftPage = true;
+  });
+  try { location.href = nativeUrl; } catch (e) {}
+  setTimeout(function () {
+    if (leftPage) return;
+    document.getElementById("progress").style.display = "none";
+    document.getElementById("heading").textContent = count > 1 ? "Открыть маршруты" : "Открыть маршрут";
+    document.getElementById("hint").textContent = count > 1
+      ? "Маршруты можно открыть в веб-версии «Машиниста» без установки приложения."
+      : "Маршрут можно открыть в веб-версии «Машиниста» без установки приложения.";
+    document.getElementById("actions").className = "actions show";
+    location.replace(webUrl);
+  }, 1800);
+})();
 </script></body></html>
