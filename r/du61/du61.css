@@ -1,0 +1,8 @@
+:root { color-scheme: light dark; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
+.du61-page { max-width: 34rem; margin: 9vh auto; padding: 1rem; }
+.du61-card { padding: clamp(1.25rem, 5vw, 2rem); border: 1px solid GrayText; border-radius: 1rem; display: grid; gap: .8rem; }
+.du61-card h1, .du61-card p { margin: 0; }
+.du61-brand { color: LinkText; font-weight: 700; }
+.du61-action:not([hidden]) { display: block; padding: .8rem; text-align: center; border-radius: .75rem; background: #136289; color: white; font-weight: 700; text-decoration: none; }
+.du61-card a:focus-visible { outline: 3px solid Highlight; outline-offset: 3px; }
